@@ -28,7 +28,9 @@ export async function makeContest(
   opts: { startsInSec: number; minutes: number; title?: string },
 ): Promise<string> {
   const { token } = await signIn(setter)
-  const now = await dbNow()
+  // 임시(과제 2.3~2.4): qz_server_now는 과제 2.5에서 생긴다. 그 전에는 함수가 없을 때만 이 컴퓨터 시각을 쓴다
+  const r0 = await rpc('qz_server_now')
+  const now = r0.status === 404 ? new Date() : await dbNow()
   const starts = new Date(now.getTime() + opts.startsInSec * 1000)
   const ends = new Date(starts.getTime() + opts.minutes * 60_000)
   const r = await rest('/qz_contests?select=id', {
