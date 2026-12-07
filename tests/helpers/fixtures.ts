@@ -28,7 +28,7 @@ export async function makeContest(
   opts: { startsInSec: number; minutes: number; title?: string },
 ): Promise<string> {
   const { token } = await signIn(setter)
-  const now = await nowOrLocal()
+  const now = await dbNow()
   const starts = new Date(now.getTime() + opts.startsInSec * 1000)
   const ends = new Date(starts.getTime() + opts.minutes * 60_000)
   const r = await rest('/qz_contests?select=id', {
@@ -91,16 +91,10 @@ export async function addApproved(setter: AccountKey, contestId: string, n: numb
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-// 임시(과제 2.3~2.4): qz_server_now는 과제 2.5에서 생긴다. 그 전에는 함수가 없을 때만 이 컴퓨터 시각을 쓴다
-async function nowOrLocal(): Promise<Date> {
-  const r = await rpc('qz_server_now')
-  return r.status === 404 ? new Date() : dbNow()
-}
-
 /** DB 시각이 t를 넘을 때까지 기다린다. */
 export async function waitUntilDb(t: Date): Promise<void> {
   for (;;) {
-    const now = await nowOrLocal()
+    const now = await dbNow()
     const left = t.getTime() - now.getTime()
     if (left < 0) return
     await sleep(Math.min(left + 200, 5_000))
