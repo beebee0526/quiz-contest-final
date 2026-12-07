@@ -1,0 +1,27 @@
+#!/bin/sh
+# 스테이지한 내용에 비밀 값으로 보이는 줄이 있으면 커밋을 멈춘다(DESIGN 12장, R-53, S-05).
+# 켜는 법: git config --local core.hooksPath .githooks
+#
+# 무늬 이름만 적은 문서 줄(예: `sb_secret_`)은 걸리지 않게, 값의 모양을 찾는다.
+#  - Supabase secret 키: sb_secret_ 뒤에 8자 이상
+#  - 오픈라우터 키: sk-or-v1- 뒤에 8자 이상
+#  - 비밀번호가 든 DB 주소: postgres(ql)://아이디:비밀번호@
+#  - 옛 secret 키(JWT): eyJ….eyJ….
+#  - OPENROUTER_API_KEY= 뒤에 값이 있는 줄
+PATTERN='sb_secret_[A-Za-z0-9_-]{8,}|sk-or-v1-[A-Za-z0-9]{8,}|postgres(ql)?://[^[:space:]:@/]+:[^[:space:]@]+@|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.|OPENROUTER_API_KEY=[^[:space:]]'
+
+found=0
+for f in $(git diff --cached --name-only --diff-filter=ACMR); do
+  # 이 훅 파일은 무늬 자체를 담고 있으므로 뺀다
+  [ "$f" = ".githooks/pre-commit" ] && continue
+  if git diff --cached -U0 --no-color -- "$f" | grep '^+' | grep -v '^+++' | grep -Eq "$PATTERN"; then
+    echo "비밀 값으로 보이는 줄: $f" >&2
+    found=1
+  fi
+done
+
+if [ "$found" -ne 0 ]; then
+  echo "커밋을 멈췄습니다. 값은 .env.local(커밋하지 않음)이나 Vercel 환경 변수에 두세요." >&2
+  exit 1
+fi
+exit 0
