@@ -36,3 +36,6 @@ next-env.d.ts
 
 # 클로드 대화 기록 zip(공고 4.1절 6번: 커밋하지 않음)
 session-export-*.zip
+
+# Playwright MCP가 남기는 화면 스냅숏(대화 화면 A용 도구 출력)
+/.playwright-mcp/
