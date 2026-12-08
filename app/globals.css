@@ -56,3 +56,9 @@ body {
   border-left: 4px solid #444;
   background: #f4f4f4;
 }
+
+.onboarding {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+}

@@ -37,3 +37,16 @@ test('로그인하지 않은 첫 화면에는 result가 없다', async ({ page }
   await expect(page.getByTestId('login-email')).toBeVisible()
   await expect(page.getByTestId('result')).toHaveCount(0)
 })
+
+test('역할이 있으면 onboarding은 첫 화면으로', async ({ page }) => {
+  await login(page, 'setter1')
+  await page.goto('/onboarding')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByTestId('logout')).toBeVisible()
+})
+
+test('로그인하지 않고 onboarding에 가면 첫 화면으로', async ({ page }) => {
+  await page.goto('/onboarding')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByTestId('login-email')).toBeVisible()
+})
