@@ -46,3 +46,11 @@ export const getMyProfile = cache(async (): Promise<Profile | null> => {
   const { data } = await supabase.from('qz_profiles').select('display_name, role').maybeSingle()
   return (data as Profile | null) ?? null
 })
+
+/** DB 시각(qz_server_now). 시작·끝 판단은 이 값으로 한다. 한 요청 안에서는 한 번만 묻는다. */
+export const getDbNow = cache(async (): Promise<Date> => {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('qz_server_now')
+  if (error || typeof data !== 'string') throw new Error(`qz_server_now: ${error?.code ?? 'no data'}`)
+  return new Date(data)
+})
