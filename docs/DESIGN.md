@@ -884,9 +884,9 @@ Vercel은 Production 배포를 여러 주소(제출할 주소, 배포마다의 �
 
 | 순서 | 모델 | 고른 까닭 |
 |---|---|---|
-| 1 | `google/gemma-4-31b-it:free` | `response_format`(JSON) 지원, 한국어 문장 생성 |
-| 2 | `google/gemma-4-26b-a4b-it:free` | 1과 같은 계열의 가벼운 모델. 1이 막히면 다른 공급처일 가능성 |
-| 3 | `nvidia/nemotron-3.5-super-vl:free` | `structured_outputs` 지원. 다른 회사 모델이라 함께 막힐 가능성이 낮음 |
+| 1 | `nvidia/nemotron-3.5-super-vl:free` | `structured_outputs` 지원. 2026-12-09 실측에서 유일하게 25초 안에 초안을 줌(19.5초) |
+| 2 | `google/gemma-4-31b-it:free` | `response_format`(JSON) 지원, 한국어 문장 생성. 2026-12-09 실측 429 |
+| 3 | `google/gemma-4-26b-a4b-it:free` | 2와 같은 계열의 가벼운 모델. 2026-12-09 실측 429 |
 | 4 | `openrouter/free` | 오픈라우터가 그때 쓸 수 있는 무료 모델을 고름. 위 모델이 사라져도 남는 마지막 예비 |
 
 - 무료 모델은 자주 바뀐다. 마감 전(12/14)에 이 목록을 다시 조회해 사라진 모델을 바꾼다. 마감 뒤에는 바꿀 수 없으므로, 채점 때 모델이 사라져 404가 나도 다음 모델로 넘어가고 끝까지 안 되면 「실패」를 보인다. 「실패」를 알리고 손 칸을 안내하는 것도 기본 기능 ⑧을 만족한다.
@@ -896,7 +896,7 @@ Vercel은 Production 배포를 여러 주소(제출할 주소, 배포마다의 �
 ### 8.3 시간 상한과 실패 처리
 
 - 시작할 때 `deadline = Date.now() + 25000`을 정한다(R-44).
-- 모델마다 `AbortController`로 `min(10000, deadline - now)` 밀리초를 준다. 남은 시간이 1초 미만이면 남은 모델을 부르지 않는다.
+- 모델마다 `AbortController`로 `min(22000, deadline - now)` 밀리초를 준다(2026-12-09에 10000에서 바꿈. nemotron이 19.5초 걸리고, 429는 0.5초 안에 끝나 예비 모델에 시간이 남는다). 남은 시간이 1초 미만이면 남은 모델을 부르지 않는다.
 - 다음 모델로 넘어가는 경우: 404, 408, 429, 5xx, 400(그 모델이 `response_format`을 받지 않는 경우 등), 시간 초과, 네트워크 오류, 응답이 8.4절 검증을 하나도 통과하지 못함.
 - 바로 「실패」로 끝내는 경우: 401, 402, 403(키나 계정 문제라 다른 모델도 같다).
 - 25초 안에 성공한 모델이 없으면 「실패」.
@@ -905,7 +905,7 @@ Vercel은 Production 배포를 여러 주소(제출할 주소, 배포마다의 �
 
 ### 8.4 요청과 응답 형식
 
-- 요청: `model`, `messages`(시스템 지시 + 자료), `response_format: { type: 'json_object' }`, `temperature: 0.4`, `max_tokens: 2000`. 머리글 `Authorization: Bearer ${OPENROUTER_API_KEY}`, `HTTP-Referer: NEXT_PUBLIC_SITE_URL`, `X-Title: quiz-contest`.
+- 요청: `model`, `messages`(시스템 지시 + 자료), `response_format: { type: 'json_object' }`, `temperature: 0.4`, `max_tokens: 2000`, `reasoning: { enabled: false }`(2026-12-09 더함: nemotron이 생각에 2000토큰을 다 써 답이 비었다. 끄면 2.2초). 머리글 `Authorization: Bearer ${OPENROUTER_API_KEY}`, `HTTP-Referer: NEXT_PUBLIC_SITE_URL`, `X-Title: quiz-contest`.
 - 시스템 지시(요지): 자료만으로 4지선다 문항 3개를 만든다. 형식은 `{"questions":[{"body","choices":[4개],"correct":1~4,"evidence":"자료에서 그대로 따온 한 문장","evidence_source":"자료의 출처","criterion":"최상급 표현이 있을 때의 판단 기준, 없으면 빈 글"}]}`. 자료에 없는 내용은 쓰지 않는다.
 - 검증: 문항마다 `body` 1~1000자, `choices` 길이 4이고 원소가 1~200자 글, `correct`는 1~4 정수, `evidence`·`evidence_source`·`criterion`은 글(없으면 빈 글)이며 상한 이하. 통과한 것만 최대 3개 넣는다. AI가 보낸 그 밖의 필드(예: `approved`)는 무시한다.
 - 품질은 검사하지 않는다(R-50). 근거가 자료에 없으면 승인 때 DB가 막는다.

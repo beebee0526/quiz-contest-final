@@ -69,6 +69,15 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+test('부르는 순서는 nemotron, gemma 31b, gemma 26b, openrouter/free(2026-12-09 제출자 확인)', () => {
+  expect([...MODELS]).toEqual([
+    'nvidia/nemotron-3.5-super-vl:free',
+    'google/gemma-4-31b-it:free',
+    'google/gemma-4-26b-a4b-it:free',
+    'openrouter/free',
+  ])
+})
+
 describe('예비 모델로 넘어가기', () => {
   test.each([404, 429, 400, 408, 500, 503])('첫 모델이 %i이면 둘째 모델을 부른다', async (s) => {
     const f = fakeFetch((m) => ({ res: () => (m === MODELS[0] ? status(s) : ok(good())) }))
@@ -132,8 +141,8 @@ describe('예비 모델로 넘어가기', () => {
 describe('시간 상한(R-44: 예비 모델까지 합쳐 25초)', () => {
   test('각 호출이 10초 걸리면 전체 25초 안에서 멈추고 timeout, 부른 모델은 3개 이하', async () => {
     const t0 = Date.now()
-    const f = fakeFetch(() => ({ ms: 10_000, res: () => ok(good()) }))
-    // 응답은 10초 뒤에 오지만 모델마다 상한도 10초라, 첫 두 모델은 끊긴다
+    // 10초 뒤 503 → 10초 뒤 503 → 셋째는 남은 5초에 끊긴다
+    const f = fakeFetch(() => ({ ms: 10_000, res: () => status(503) }))
     const r = await run(f.fn)
     const spent = Date.now() - t0
     expect(r).toEqual({ ok: false, reason: 'timeout' })
@@ -141,7 +150,7 @@ describe('시간 상한(R-44: 예비 모델까지 합쳐 25초)', () => {
     expect(spent).toBeLessThanOrEqual(25_000)
   })
 
-  test('모델마다 상한은 min(10000, 남은 시간)', async () => {
+  test('모델마다 상한은 min(22000, 남은 시간)', async () => {
     const limits: number[] = []
     const f = fakeFetch(() => ({ ms: 60_000, res: () => ok(good()) }))
     const wrapped = (async (url: string, init: RequestInit) => {
@@ -153,14 +162,14 @@ describe('시간 상한(R-44: 예비 모델까지 합쳐 25초)', () => {
       }
     }) as unknown as typeof fetch
     await run(wrapped)
-    expect(limits).toEqual([10_000, 10_000, 5_000])
+    expect(limits).toEqual([22_000, 3_000])
   })
 
   test('남은 시간이 1초 미만이면 다음 모델을 부르지 않는다', async () => {
-    // 첫 모델 10초 상한에 끊김, 둘째는 14.5초째에 429 → 남은 10.5초, 셋째 10초 끊김 → 남은 0.5초 → 넷째 안 부름
-    const f = fakeFetch((m) => (m === MODELS[1] ? { ms: 4_500, res: () => status(429) } : { ms: 60_000, res: () => ok(good()) }))
+    // 첫 모델 22초 상한에 끊김 → 남은 3초, 둘째는 2.5초 뒤 429 → 남은 0.5초 → 셋째 안 부름
+    const f = fakeFetch((m) => (m === MODELS[1] ? { ms: 2_500, res: () => status(429) } : { ms: 60_000, res: () => ok(good()) }))
     const r = await run(f.fn)
-    expect(f.calls.map((c) => c.model)).toEqual([MODELS[0], MODELS[1], MODELS[2]])
+    expect(f.calls.map((c) => c.model)).toEqual([MODELS[0], MODELS[1]])
     expect(r).toEqual({ ok: false, reason: 'timeout' })
   })
 })
@@ -180,6 +189,8 @@ describe('요청 형식(DESIGN 8.4절)', () => {
     expect(body.response_format).toEqual({ type: 'json_object' })
     expect(body.model).toBe(MODELS[0])
     expect(body.max_tokens).toBe(2000)
+    // 생각하는 모델이 max_tokens를 생각에 다 쓰지 않게 끈다(2026-12-09 nemotron 실측, 제출자 확인)
+    expect(body.reasoning).toEqual({ enabled: false })
     expect(JSON.stringify(body.messages)).toContain('자료의 문장이다.')
   })
 

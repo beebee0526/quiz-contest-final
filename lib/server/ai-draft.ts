@@ -15,7 +15,7 @@ export type DraftQuestion = {
 export type DraftResult = { ok: true; drafts: DraftQuestion[]; model: string } | { ok: false; reason: 'all_failed' | 'auth' | 'timeout' }
 
 const TOTAL_MS = 25_000 // 예비 모델까지 합친 상한(R-44)
-const PER_MODEL_MS = 10_000
+const PER_MODEL_MS = 22_000 // nemotron이 19.5초 걸려 10초에서 늘렸다(2026-12-09)
 const MIN_LEFT_MS = 1_000
 const MAX_DRAFTS = 3
 
@@ -71,7 +71,7 @@ const AUTH = new Set([401, 402, 403])
 
 /**
  * 모델을 차례로 불러 초안을 만든다. 404·408·429·5xx·400·시간 초과·네트워크 오류·검증 실패면 다음 모델,
- * 401·402·403이면 바로 auth. 전체 25초, 모델마다 min(10초, 남은 시간). 남은 시간이 1초 미만이면 멈춘다.
+ * 401·402·403이면 바로 auth. 전체 25초, 모델마다 min(22초, 남은 시간). 남은 시간이 1초 미만이면 멈춘다.
  * 로그에는 모델 이름, 상태, 걸린 시간만 남긴다.
  */
 export async function generateDrafts(

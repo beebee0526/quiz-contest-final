@@ -641,7 +641,7 @@ npx playwright test --config tests/playwright.config.ts
 
 **Interfaces:**
 - Produces:
-  - `MODELS: readonly string[]` = `['google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free', 'nvidia/nemotron-3.5-super-vl:free', 'openrouter/free']`(DESIGN 8.2절)
+  - `MODELS: readonly string[]` = `['nvidia/nemotron-3.5-super-vl:free', 'google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free', 'openrouter/free']`(DESIGN 8.2절. 2026-12-09 실측 뒤 제출자 확인으로 순서 바꿈)
   - `type DraftQuestion = { body: string; choices: [string, string, string, string]; correct: 1 | 2 | 3 | 4; evidence: string; evidence_source: string; criterion: string }`
   - `validateDrafts(raw: unknown): DraftQuestion[]`(최대 3개)
   - `generateDrafts(source: string, deps?: { fetch?: typeof fetch; now?: () => number; totalMs?: number; perModelMs?: number }): Promise<{ ok: true; drafts: DraftQuestion[]; model: string } | { ok: false; reason: 'all_failed' | 'auth' | 'timeout' }>`
@@ -652,7 +652,7 @@ npx playwright test --config tests/playwright.config.ts
   - 「401이면 다음 모델을 부르지 않고 reason 'auth'」, 「402·403도 'auth'」
   - 「모두 실패면 'all_failed'」
   - 「전체 25초가 지나면 남은 모델을 부르지 않고 'timeout'」: 각 호출이 10초 걸리는 가짜 → 부른 모델 수 3 이하, 걸린 가짜 시간 ≤ 25000
-  - 「모델마다 상한은 min(10000, 남은 시간)」
+  - 「모델마다 상한은 min(22000, 남은 시간)」(2026-12-09에 10000에서 바꿈)
   - 「검증: 선택지 3개, correct 5, 빈 본문인 항목은 버리고 나머지만」, 「approved 필드는 무시」, 「4개 이상이면 3개만」, 「검증을 하나도 통과하지 못하면 다음 모델」
   - 「요청에 response_format json_object와 Authorization 머리글이 있다」(가짜 fetch가 받은 값 검사. 키 값은 시험용 가짜 글)
 - [ ] **2단계:** FAIL → **3단계:** DESIGN 8.2~8.4절대로 구현 → **4단계:** PASS → **5단계: 커밋** `AI 초안: 모델 호출과 검증`

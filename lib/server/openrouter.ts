@@ -5,11 +5,12 @@ import 'server-only'
 /**
  * 부르는 순서. 2026-12-08과 2026-12-09에 https://openrouter.ai/api/v1/models 에서
  * 무료 모델(12개)을 조회해 네 개가 모두 있는 것을 확인했다.
+ * 2026-12-09 실측: nemotron 200(19.5초), gemma 두 모델 429, openrouter/free 200(27초). 그래서 nemotron을 먼저 부른다.
  */
 export const MODELS = [
+  'nvidia/nemotron-3.5-super-vl:free',
   'google/gemma-4-31b-it:free',
   'google/gemma-4-26b-a4b-it:free',
-  'nvidia/nemotron-3.5-super-vl:free',
   'openrouter/free',
 ] as const
 
@@ -48,6 +49,8 @@ export function postChat(fetchFn: typeof fetch, model: string, source: string, s
       response_format: { type: 'json_object' },
       temperature: 0.4,
       max_tokens: 2000,
+      // 생각하는 모델(nemotron)이 max_tokens를 생각에 다 써 답이 비지 않게 끈다(2026-12-09 실측 2.2초)
+      reasoning: { enabled: false },
     }),
   })
 }
