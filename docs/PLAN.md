@@ -666,7 +666,7 @@ npx playwright test --config tests/playwright.config.ts
 
 **Interfaces:**
 - Produces:
-  - `guardRequest(req: Request): { status: number; body: AiDraftResponse } | null`(메서드, Origin = 요청 주소 origin, 64KB, JSON 형식, `sourceText` 20000자)
+  - `guardRequest(req: Request): Promise<{ error: { status: number; body: AiDraftResponse } } | { data: { contestId: string; sourceText: string } }>`(메서드, Origin = 요청 주소 origin, 64KB, JSON 형식, `sourceText` 20000자). 본문을 읽어야 해서 비동기로 바꿨다(2026-12-09 제출자 확인)
   - `type AiDraftResponse = { ok: true; count: number } | { ok: false; kind: '실패' | '막힘'; message: string }`
   - `export const maxDuration = 30`, `export const runtime = 'nodejs'`
 

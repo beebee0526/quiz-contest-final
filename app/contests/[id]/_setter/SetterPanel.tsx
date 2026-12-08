@@ -59,7 +59,7 @@ export function SetterPanel({
   return (
     <>
       <ResultLine text={result} />
-      <SourceForm contestId={contestId} initial={source} onResult={setResult} />
+      <SourceForm contestId={contestId} initial={source} knownIds={questions.map((q) => q.id)} onResult={setResult} />
       <QuestionForm
         key={editing?.id ?? 'new'}
         contestId={contestId}
