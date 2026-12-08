@@ -41,6 +41,45 @@ test('기본 기능 ②: 자료 → source-save → 문항 양식 → question-s
   await expect(page.getByTestId('result')).toHaveCount(1)
 })
 
+test('T-09 채점 흐름: 저장 직후 새로 고침 없이 그 본문이 보이는 초안의 question-approve를 누른다', async ({ page }) => {
+  const id = await makeContest('setter1', { startsInSec: 600, minutes: 30 })
+  await login(page, 'setter1')
+  await page.goto(`/contests/${id}`)
+  // 이 뒤로 문서가 다시 읽히면 표시가 사라지고 loads가 늘어난다.
+  // (Next 라우터가 같은 주소로 history를 고치는 것은 문서를 다시 읽는 것이 아니므로 세지 않는다)
+  const url = page.url()
+  await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true))
+  let loads = 0
+  page.on('load', () => loads++)
+
+  await page.getByTestId('source-text').fill(DEFAULT_SOURCE)
+  await page.getByTestId('source-save').click()
+  const t = tail()
+  const body = `채점 흐름 문항 ${t}`
+  await page.getByTestId('question-body').fill(body)
+  for (const [i, c] of ['가', '나', '다', '라'].entries()) await page.getByTestId(`question-choice-${i + 1}`).fill(`${c}${t}`)
+  await page.getByTestId('question-correct').selectOption('1')
+  await page.getByTestId('question-criterion').fill('')
+  await page.getByTestId('question-evidence').fill(DEFAULT_EVIDENCE)
+  await page.getByTestId('question-evidence-source').fill('시험용 자료')
+  await page.getByTestId('question-save').click()
+
+  // 화면 구조를 모른다고 보고, 본문 글자에서 위로 올라가 question-approve를 가진 가장 가까운 묶음을 찾는다
+  const text = page.getByText(body, { exact: true })
+  await expect(text).toBeVisible()
+  const card = text.locator('xpath=ancestor::*[.//*[@data-testid="question-approve"]][1]')
+  await expect(card.getByTestId('question-approve')).toHaveCount(1)
+  await card.getByTestId('question-approve').click()
+  await expect(page.getByTestId('result')).toHaveText('완료: 문항을 승인했습니다')
+
+  // 승인한 문항에는 question-approve가 없다
+  const after = page.getByText(body, { exact: true }).locator('xpath=ancestor::*[contains(@class, "card")][1]')
+  await expect(after.getByTestId('question-approve')).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true)
+  expect(loads).toBe(0)
+  expect(page.url()).toBe(url)
+})
+
 test('T-10 각 초안 카드 안에는 본문 하나와 question-approve 하나', async ({ page }) => {
   const id = await makeContest('setter1', { startsInSec: 600, minutes: 30 })
   await login(page, 'setter1')
