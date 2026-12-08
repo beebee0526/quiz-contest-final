@@ -6,8 +6,8 @@ import { liveContest, login } from './helpers'
 import { checkTestids } from './testid-check'
 
 // TEST-PLAN 5절: 화면마다 공고 2.6.11항 점검 코드를 돌려, 있어야 할 표지가 ①에 모두 있고 ②가 정해진 것뿐인지 본다.
-// ai-draft는 6단계(과제 6.2)에서 붙인다. 그때 AI_DRAFT_READY를 true로 바꾼다.
-const AI_DRAFT_READY = false
+// ai-draft는 6단계(과제 6.2)에서 붙였다.
+const AI_DRAFT_READY = true
 const COMMON = ['build-sha', 'submitter']
 const LOGGED_IN = ['logout', ...COMMON]
 
