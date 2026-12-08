@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react'
 import { unapproveQuestion } from '@/app/actions/questions'
-import type { SetterQuestion } from '@/lib/question-types'
+import type { ReportResult, SetterQuestion } from '@/lib/question-types'
 import { QuestionDetail } from './QuestionDetail'
 
 /** 승인한 문항 카드. question-approve는 두지 않고, 승인 취소에는 다른 표지를 붙인다(공고 2.6.5항, D-06). */
@@ -13,7 +13,7 @@ export function ApprovedCard({
 }: {
   q: SetterQuestion
   readOnly?: boolean
-  onResult?: (text?: string) => void
+  onResult?: ReportResult
 }) {
   const [pending, start] = useTransition()
   return (
@@ -28,7 +28,7 @@ export function ApprovedCard({
             onClick={() =>
               start(async () => {
                 const r = await unapproveQuestion(q.id)
-                onResult?.(r.result)
+                onResult?.(r.result, r.ok ? (v) => v.questions.some((x) => x.id === q.id && !x.approved) : undefined)
               })
             }
           >

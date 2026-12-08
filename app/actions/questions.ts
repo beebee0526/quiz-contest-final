@@ -28,7 +28,7 @@ export async function saveSource(_prev: ActionResult, form: FormData): Promise<A
 }
 
 /** 문항 저장. question_id가 있으면 그 초안을 고치고, 없으면 새 초안을 넣는다. 규칙 검사는 DB가 한다. */
-export async function saveQuestion(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+export async function saveQuestion(_prev: ActionResult, form: FormData): Promise<ActionResult & { id?: string }> {
   const text = (k: string) => String(form.get(k) ?? '')
   const fields = {
     body: text('body'),
@@ -47,13 +47,14 @@ export async function saveQuestion(_prev: ActionResult, form: FormData): Promise
     refresh()
     return { ok: true, result: '완료: 초안을 고쳤습니다' }
   }
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('qz_questions')
     .insert({ contest_id: text('contest_id'), ...fields })
     .select('id')
+    .single()
   if (error) return blocked('saveQuestion insert', error)
   refresh()
-  return { ok: true, result: '완료: 초안을 저장했습니다' }
+  return { ok: true, result: '완료: 초안을 저장했습니다', id: data.id as string }
 }
 
 /** 초안 승인(qz_approve_question이 R-45~R-48을 검사한다). */

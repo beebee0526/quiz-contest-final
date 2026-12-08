@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { saveSource } from '@/app/actions/questions'
+import type { ReportResult } from '@/lib/question-types'
 
 /** 대회 자료 칸(DESIGN 5.2절). AI 초안 단추(ai-draft)는 6단계에서 이 옆에 둔다. */
 export function SourceForm({
@@ -11,7 +12,7 @@ export function SourceForm({
 }: {
   contestId: string
   initial: string
-  onResult: (text?: string) => void
+  onResult: ReportResult
 }) {
   const [body, setBody] = useState(initial)
   return (
@@ -21,7 +22,8 @@ export function SourceForm({
         className="stack"
         action={async (fd) => {
           const r = await saveSource({}, fd)
-          onResult(r.result)
+          const saved = String(fd.get('body') ?? '')
+          onResult(r.result, r.ok ? (v) => v.source === saved : undefined)
         }}
       >
         <input type="hidden" name="contest_id" value={contestId} />

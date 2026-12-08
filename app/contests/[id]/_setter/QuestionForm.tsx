@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { saveQuestion } from '@/app/actions/questions'
-import type { SetterQuestion } from '@/lib/question-types'
+import type { ReportResult, SetterQuestion } from '@/lib/question-types'
 
 type Values = {
   body: string
@@ -41,7 +41,7 @@ export function QuestionForm({
   contestId: string
   editing: SetterQuestion | null
   onDone: () => void
-  onResult: (text?: string) => void
+  onResult: ReportResult
 }) {
   const [v, setV] = useState<Values>(() => valuesOf(editing))
   const set = (patch: Partial<Values>) => setV((old) => ({ ...old, ...patch }))
@@ -59,7 +59,10 @@ export function QuestionForm({
         className="stack"
         action={async (fd) => {
           const r = await saveQuestion({}, fd)
-          onResult(r.result)
+          // 새 초안은 돌려받은 id로, 고친 초안은 그 id의 본문이 바뀐 것으로 목록 갱신을 확인한다
+          const id = editing?.id ?? r.id
+          const body = String(fd.get('body') ?? '')
+          onResult(r.result, r.ok && id ? (v) => v.questions.some((q) => q.id === id && !q.approved && q.body === body) : undefined)
           if (r.ok) {
             setV(EMPTY)
             onDone()

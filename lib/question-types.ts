@@ -11,3 +11,12 @@ export type SetterQuestion = {
   origin: 'manual' | 'ai'
   created_at: string
 }
+
+/** 출제자 화면이 서버에서 받아 그리는 것(자료와 문항). */
+export type SetterView = { source: string; questions: SetterQuestion[] }
+
+/**
+ * 동작의 결과를 출제자 화면에 알린다. ready가 있으면 그 화면 데이터에서 참이 될 때까지
+ * result를 보이지 않는다(서버 동작의 반환값이 갱신된 목록보다 먼저 오기 때문, 공고 2.6.10항).
+ */
+export type ReportResult = (text?: string, ready?: (v: SetterView) => boolean) => void
