@@ -122,3 +122,30 @@ body {
 .notice {
   font-weight: 600;
 }
+
+.choice {
+  display: block;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.answer-rows {
+  list-style: none;
+  padding-left: 0;
+}
+
+.answer-rows li {
+  padding: 0.25rem 0;
+}
+
+.table {
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.35rem 0.75rem;
+  text-align: left;
+}
