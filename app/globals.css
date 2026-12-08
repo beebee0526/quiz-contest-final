@@ -78,3 +78,47 @@ body {
 .contest-list {
   padding-left: 1.25rem;
 }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.stack label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.card {
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.card[data-kind='approved'] {
+  border-color: #6a6;
+}
+
+.q-body {
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.q-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.q-meta dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.notice {
+  font-weight: 600;
+}
