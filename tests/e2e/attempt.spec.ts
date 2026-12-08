@@ -107,6 +107,10 @@ test('다른 탭으로 가면 이탈 1회(hidden과 blur가 함께 나도 한 �
   await comeBack(page)
   await expect(page.locator('main')).toContainText('응시 화면을 2번 벗어났습니다')
   expect((await myAttempt('player2', id)).leave_count).toBe(2)
+  // 출제자의 응시 목록에도 같은 횟수가 보인다
+  await login(page, 'setter1')
+  await page.goto(`/contests/${id}/attempts`)
+  await expect(page.getByTestId('leave-count')).toHaveText(['2'])
 })
 
 test('제출 뒤 다시 들어오면 문항과 submit-answers가 없다', async ({ page }) => {
