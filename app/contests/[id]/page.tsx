@@ -4,7 +4,13 @@ import { getContestView } from '@/lib/contest-view'
 import { formatKst } from '@/lib/kst'
 import type { SetterQuestion } from '@/lib/question-types'
 import { createClient } from '@/lib/supabase/server'
+import { PlayerPanel, type PlayerState } from './_player/PlayerPanel'
 import { SetterPanel } from './_setter/SetterPanel'
+
+function playerState(attempt: Record<string, unknown> | null): PlayerState {
+  if (!attempt) return 'none'
+  return attempt.submitted_at ? 'submitted' : 'open'
+}
 
 /** 그 대회 출제자만 읽는 자료와 문항(RLS와 qz_setter_questions가 막는다) */
 async function setterData(contestId: string): Promise<{ source: string; questions: SetterQuestion[] }> {
@@ -37,6 +43,9 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
         {view.isOwner && <Link href={`/contests/${id}/attempts`}>응시 목록</Link>}
       </p>
       {setter && <SetterPanel contestId={id} started={view.started} source={setter.source} questions={setter.questions} />}
+      {view.profile?.role === 'player' && (
+        <PlayerPanel contestId={id} inProgress={view.status === '진행 중'} state={playerState(view.attempt)} />
+      )}
     </>
   )
 }
