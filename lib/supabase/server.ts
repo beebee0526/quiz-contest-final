@@ -2,6 +2,7 @@ import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { cache } from 'react'
 
 /**
  * 서버 컴포넌트·서버 액션·route handler 공용 클라이언트(DESIGN 2장: publishable 키 + 사용자 토큰).
@@ -29,19 +30,19 @@ export async function createClient(): Promise<SupabaseClient> {
 
 export type SessionUser = { id: string; email?: string; meta: Record<string, unknown> }
 
-/** 로그인한 사용자(auth.getUser()로 인증 서버에 확인). 없으면 null. */
-export async function getSessionUser(): Promise<SessionUser | null> {
+/** 로그인한 사용자(auth.getUser()로 인증 서버에 확인). 없으면 null. 한 요청 안에서는 한 번만 묻는다. */
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) return null
   return { id: data.user.id, email: data.user.email, meta: data.user.user_metadata ?? {} }
-}
+})
 
 export type Profile = { display_name: string; role: 'setter' | 'player' }
 
-/** 내 역할과 표시 이름. 역할을 정하지 않았거나 로그인하지 않았으면 null. */
-export async function getMyProfile(): Promise<Profile | null> {
+/** 내 역할과 표시 이름. 역할을 정하지 않았거나 로그인하지 않았으면 null. 한 요청 안에서는 한 번만 읽는다. */
+export const getMyProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient()
   const { data } = await supabase.from('qz_profiles').select('display_name, role').maybeSingle()
   return (data as Profile | null) ?? null
-}
+})

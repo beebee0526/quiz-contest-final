@@ -25,3 +25,34 @@ body {
   font-size: 0.875rem;
   color: #555;
 }
+
+.site-header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: flex-end;
+  border-bottom: 1px solid #ddd;
+  padding: 0.5rem 1rem;
+}
+
+.site-header form {
+  margin: 0;
+}
+
+.login {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.login-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.result {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #444;
+  background: #f4f4f4;
+}
