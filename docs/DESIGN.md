@@ -977,7 +977,7 @@ Vercel은 Production 배포를 여러 주소(제출할 주소, 배포마다의 �
 
 | 파일 | 맡는 일 | 쓸 수 있는 도구 |
 |---|---|---|
-| `db-policy-reviewer.md` | `db/migrations/`와 실제 DB(Supabase MCP의 읽기 도구)를 읽고, 4.10절 대응표의 각 행이 실제 객체로 막히는지 검토한다. 빠진 권한 거두기, `search_path` 없는 definer 함수, RLS 없는 테이블을 찾는다 | Read, Grep, Supabase MCP `list_tables`·`execute_sql`(select만)·`get_advisors` |
+| `db-policy-reviewer.md` | `db/migrations/`와 실제 DB(Supabase MCP의 읽기 도구)를 읽고, 4.10절 대응표의 각 행이 실제 객체로 막히는지 검토한다. 빠진 권한 거두기, `search_path` 없는 definer 함수, RLS 없는 테이블을 찾는다 | Read, Grep, Glob, Supabase MCP `list_tables`·`get_advisors`·`list_migrations`(모두 읽기 전용). `execute_sql`은 select만으로 묶을 수 없어 주지 않는다. 정책·권한 내용은 메인 세션이 내보낸 `db/schema.sql`을 읽는다(PLAN 과제 7.1) |
 | `security-reviewer.md` | 앱 코드의 변경을 읽고 비밀 값 노출(`NEXT_PUBLIC_`, 클라이언트 컴포넌트의 키), 오픈 리디렉트, CSRF, XSS, `select('*')`, 오류 원문 노출을 찾는다 | Read, Grep, Glob |
 | `ui-rules-reviewer.md` | 화면 코드를 공고 2.4절·2.6절과 대조한다. 표지 철자·위치, `result` 첫 낱말, 공개 전 `my-answer-row`의 금지 낱말, `start-attempt`와 「이어 풀기」 구별 | Read, Grep, Glob |
 | `attack-designer.md` | PRD 5·6장의 「어떻게 어길 수 있는지」를 바탕으로 `tests/db/`에 빠진 공격 시험을 제안한다. 코드를 고치지 않고 시험 목록만 낸다 | Read, Grep, Glob |
