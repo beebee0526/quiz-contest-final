@@ -309,5 +309,5 @@ qz_attempt_items: relrowsecurity true, anon_select false, authn_select/insert/up
 ### 4.2-8 leaked password protection
 
 - Supabase MCP `search_docs`(Password security): 「Leaked password protection is available on the Pro Plan and above.」
-- Supabase MCP `get_organization`: `{"name":"beebee0526","plan":"free", …}`(프로젝트 `quiz-contest-final`의 조직)
+- Supabase MCP `get_organization`(프로젝트 `quiz-contest-final`의 조직): `"plan":"free"`
 - 그래서 지금 요금제에서는 대시보드에서도 켤 수 없다. 켜려면 조직을 Pro로 올려야 한다(유료).
