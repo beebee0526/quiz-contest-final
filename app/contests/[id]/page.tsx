@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getContestView } from '@/lib/contest-view'
+import { getContestView, type MyAttempt } from '@/lib/contest-view'
 import { formatKst } from '@/lib/kst'
 import type { SetterQuestion } from '@/lib/question-types'
 import { createClient } from '@/lib/supabase/server'
 import { PlayerPanel, type PlayerState } from './_player/PlayerPanel'
 import { SetterPanel } from './_setter/SetterPanel'
 
-function playerState(attempt: Record<string, unknown> | null): PlayerState {
+function playerState(attempt: MyAttempt | null): PlayerState {
   if (!attempt) return 'none'
   return attempt.submitted_at ? 'submitted' : 'open'
 }

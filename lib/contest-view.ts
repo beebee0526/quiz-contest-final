@@ -18,8 +18,11 @@ export type ContestView = {
   /** 내가 이 대회의 출제자인지 */
   isOwner: boolean
   /** 내 응시 행(응시자만). 없으면 null */
-  attempt: Record<string, unknown> | null
+  attempt: MyAttempt | null
 }
+
+/** 대회 화면이 내 응시에서 쓰는 열. 제출했는지만 본다 */
+export type MyAttempt = { submitted_at: string | null }
 
 /** 대회 화면에 필요한 값을 한 번에 읽는다. 대회가 없으면 null. */
 export const getContestView = cache(async (id: string): Promise<ContestView | null> => {
@@ -35,10 +38,12 @@ export const getContestView = cache(async (id: string): Promise<ContestView | nu
   const contest: Contest = { id: row.id, title: row.title, starts_at: row.starts_at, ends_at: row.ends_at }
   const status = contestStatus(contest, now)
 
-  let attempt: Record<string, unknown> | null = null
+  let attempt: MyAttempt | null = null
   if (profile?.role === 'player') {
-    const r = await supabase.from('qz_attempts').select('*').eq('contest_id', id).maybeSingle()
-    attempt = (r.data as Record<string, unknown> | null) ?? null
+    // 화면이 쓰는 열만 읽는다(DESIGN 4장, REVIEW-1). 자기 행만 보이는 것은 RLS가 막는다
+    const r = await supabase.from('qz_attempts').select('submitted_at').eq('contest_id', id).maybeSingle()
+    if (r.error) console.error('getContestView attempt', r.error.code, r.error.message)
+    attempt = (r.data as MyAttempt | null) ?? null
   }
   return {
     contest,
