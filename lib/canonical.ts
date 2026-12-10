@@ -7,5 +7,10 @@ export function canonicalRedirect(url: URL, siteUrl: string, vercelEnv: string |
   if (vercelEnv !== 'production' || !siteUrl) return null
   const site = new URL(siteUrl)
   if (url.host === site.host) return null
-  return new URL(url.pathname + url.search, site.origin)
+  // 경로를 주소 문자열로 이어 붙이면 `//host`가 프로토콜 상대 주소로 읽힌다(REVIEW-1 S-11).
+  // 제출 주소에서 시작해 경로와 검색어만 바꾸므로 호스트는 바뀌지 않는다.
+  const to = new URL(site.origin)
+  to.pathname = url.pathname
+  to.search = url.search
+  return to
 }
