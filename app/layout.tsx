@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { PATH_HEADER } from '@/lib/path-header'
 import { getMyProfile, getSessionUser } from '@/lib/supabase/server'
@@ -27,7 +28,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="ko">
       <body>
-        <Header user={user} profile={profile} />
+        <header className="site-header">
+          {/* 모든 화면에서 첫 화면(대회 목록)으로 돌아가는 링크. 공고 2.6절 목록에 없는 표지는 만들지 않으므로 data-testid가 없다 */}
+          <Link className="site-home" href="/">
+            퀴즈 대회
+          </Link>
+          <Header user={user} profile={profile} />
+        </header>
         <main className="site-main">{children}</main>
         <Footer />
       </body>
