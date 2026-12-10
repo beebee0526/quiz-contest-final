@@ -172,3 +172,142 @@ SQL을 돌려야 하면 메인 세션이 돌려야 한다. 아래 「확인할 �
 - **`start-attempt`:** 「응시 없음 + 진행 중」인 응시자에게만 보입니다. 「이어 풀기」(`PlayerPanel.tsx:30`)에는 표지가 없습니다. 출제자와 외부인에게는 `PlayerPanel`을 그리지 않습니다.
 - **`question-approve`:** 초안 카드에만 있고 카드마다 하나입니다. 카드마다 본문도 하나이고 글자로 보입니다(T-10, T-11). 승인한 카드에는 없고, 대회 시작 뒤에는 모든 단추를 숨깁니다.
 - **숫자만 두는 칸:** `score`, `elapsed`, `rank`, `my-score`, `leave-count`에는 숫자만 있습니다. 단위는 머리글에만 씁니다.
+
+---
+
+# 4. 처리 결과(2026-12-10)
+
+- 처리 순서: 지적마다 「고치기 전 재현(그때의 `git log -1 --oneline`과 출력 원문)」 → 「재현 시험을 먼저 커밋」 → 「고친 것을 따로 커밋」 → 「고친 뒤 같은 시험 통과」.
+- 화면 시험의 고치기 전 재현은 배포 주소(`TEST_BASE_URL`, `build-sha` = `3b9dc3d`)에서 돌렸다. 고친 뒤 시험은 아직 배포 전이라 로컬 production 빌드(`npm run build` → `npm run start`, `TEST_BASE_URL=http://localhost:3000`)에서 돌렸다.
+- 아래 출력은 원문에서 필요한 줄만 옮겼다(줄 안의 글은 바꾸지 않음).
+
+## 4.1 지적별 표
+
+| 지적 | 판단 | 근거 | 고친 커밋(재현 시험 → 고침) |
+|---|---|---|---|
+| S-11 오픈 리디렉트(`canonicalRedirect`) | **받아들이지 않음**(실제 요청에서 재현 안 됨). 함수 논리만 방어로 고침 | 사용자가 배포 주소에서 직접 시험: 해시 주소에 `//evil.example/x`, `/%5Cevil.example/x`를 붙여도 제출 주소의 404로 갔고 다른 사이트로 나가지 않음. 함수 단위로는 4.2-1처럼 `evil.example`로 감 | `4ad010b` → `2f4460e` |
+| R-41 제출이 막힌 뒤 `submit-answers`가 아무 일도 안 함 | **받아들임** | 4.2-2: 막힌 뒤 다시 눌러도 요청이 나가지 않음(`waitForRequest` 10초 초과) | `9de4533` → `f26052a` |
+| R-28 제출이 막힌 뒤 이탈을 세지 않음 | **받아들임** | 4.2-2: 막힌 뒤 벗어났다 와도 「0번」 그대로 | `9de4533` → `f26052a` |
+| R-46 승인과 자료 저장의 동시 요청 | **받아들임** | 4.2-3: 동시 요청 100번 중 54번 근거 없는 승인이 남음. 차례로 보내면 `QZ_SOURCE_BREAKS_EVIDENCE`로 막힘(대조 시험) | `076cb17` → `3154e2c`(마이그레이션 `0006_sources_guard_lock`, MCP 이름 `sources_guard_lock`), 문서 `8a04c31` |
+| S-07 AI 경로가 횟수 확인 전에 자료 저장 | **받아들임** | 4.2-4: 횟수(10분 5회)에 걸려 「막힘」인데 저장된 자료는 바뀜 | `40cd200` → `99e01ab` |
+| `select('*')`(DESIGN 4장 규칙) | **받아들임** | 4.2-5: 저장소 시험이 `lib/contest-view.ts:40`을 찾음 | `59a097f` → `8e798e8` |
+| S-09 길이를 밝히지 않은 큰 본문 | **받아들임** | 4.2-6: content-length 없는 4MB 스트림을 끝까지(4194304바이트) 읽은 뒤에야 400 | `8131935` → `b8fab7a` |
+| R-39 advisor `anon_security_definer_function_executable`(`qz_leaderboard`) | **받아들이지 않음**(설계대로) | R-39는 외부인도 순위표를 보게 한다. 4.2-7: 돌려주는 열이 `rank, name, score, elapsed` 넷뿐, `search_path=""`, PUBLIC 실행 권한 없음 | 없음 |
+| S-03 advisor `authenticated_security_definer_function_executable` 12건 | **받아들이지 않음**(설계대로) | 4.2-7: 12개 모두 PUBLIC 실행 권한 false, `search_path=""`. anon은 `qz_leaderboard`, `qz_server_now`(invoker)만 true. 함수 안에서 `auth.uid()`로 주인·역할을 확인(DESIGN 4.5절) | 없음 |
+| S-01 advisor `rls_enabled_no_policy` INFO 2건 | **받아들이지 않음**(설계대로) | 4.2-7: `qz_attempt_items`, `qz_ai_requests`는 RLS 켜짐이고 anon·authenticated에 select·insert·update·delete 권한이 모두 없음. DESIGN 4.4절이 「행이 보이지 않게」 정한 그대로 | 없음 |
+| S-12 advisor `auth_leaked_password_protection` | **이 요금제에서는 켤 수 없음** | 4.2-8: Supabase 문서 「Leaked password protection is available on the Pro Plan and above.」, 이 프로젝트의 조직 요금제는 `"plan":"free"`. PRD S-12는 이메일 확인만 요구하므로 규칙 위반은 아님 | 없음 |
+| 문서의 「완료:」 표현(ui-rules-reviewer) | **받아들임** | PRD 8.2절은 넷만, DESIGN 5.1절은 「넷만 쓴다」와 「완료」를 함께, PLAN은 다섯으로 적어 서로 달랐음. 세 문서를 「다섯 가지. 공고가 정한 네 경우는 앞의 넷, 그 밖의 성공은 완료」로 맞춤. 코드는 바꾸지 않음 | `ad9b8ab` |
+
+## 4.2 재현과 고친 뒤 출력
+
+### 4.2-1 S-11 (단위 시험 `tests/unit/canonical.test.ts`)
+
+고치기 전(`3b9dc3d 리뷰 1회차 지적 목록`):
+```
+ ❯ |unit| tests/unit/canonical.test.ts (8 tests | 3 failed) 14ms
+   × 겹친 슬래시나 역슬래시로 시작하는 경로도 제출 주소로: https://abc-hash.vercel.app//evil.example/x 7ms
+   × 겹친 슬래시나 역슬래시로 시작하는 경로도 제출 주소로: https://abc-hash.vercel.app/\evil.example/x 1ms
+   × 겹친 슬래시나 역슬래시로 시작하는 경로도 제출 주소로: https://abc-hash.vercel.app///evil.example/x?y=1 1ms
+AssertionError: expected 'evil.example' to be 'quiz.example.vercel.app' // Object.is equality
+      Tests  3 failed | 5 passed (8)
+```
+고친 뒤(`2f4460e`의 작업 트리):
+```
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+```
+
+### 4.2-2 R-41, R-28 (화면 시험 `tests/e2e/attempt.spec.ts`)
+
+고치기 전(`2f4460e`, 배포 `build-sha` = `3b9dc3d`):
+```
+  1) [chromium] › tests\e2e\attempt.spec.ts:126:1 › 제출이 막힌 뒤 다시 누르면 새 요청이 나가 제출된다
+    TimeoutError: page.waitForRequest: Timeout 10000ms exceeded while waiting for event "request"
+  2) [chromium] › tests\e2e\attempt.spec.ts:138:1 › 제출이 막힌 뒤 화면을 벗어나면 이탈로 센다
+    Expected substring: "응시 화면을 1번 벗어났습니다"
+    Received string:    "… 응시 화면을 0번 벗어났습니다. … 답안 제출막힘: 권한이 없습니다"
+  2 failed
+```
+고친 뒤(로컬 빌드):
+```
+  ok 6 [chromium] › tests\e2e\attempt.spec.ts:126:1 › 제출이 막힌 뒤 다시 누르면 새 요청이 나가 제출된다 (5.1s)
+  ok 7 [chromium] › tests\e2e\attempt.spec.ts:138:1 › 제출이 막힌 뒤 화면을 벗어나면 이탈로 센다 (4.9s)
+  8 passed (48.7s)
+```
+
+### 4.2-3 R-46 (DB 시험 `tests/db/fast/approve-race.test.ts`, 동시 요청 100번)
+
+고치기 전(`f26052a`):
+```
+동시 요청 100번 중 근거 없는 승인 54번 [
++   "라운드 18: 승인 204, 자료 저장 200",
+      Tests  1 failed (1)
+```
+대조(차례로 보내면 막히는지, 임시 시험이라 커밋하지 않음): `Tests  1 passed (1)`(`QZ_SOURCE_BREAKS_EVIDENCE`를 기대).
+
+고친 뒤(Supabase MCP `apply_migration` `{"success":true}` 다음):
+```
+동시 요청 100번 중 근거 없는 승인 0번 {
+  '승인 성공 / 자료 저장 QZ_SOURCE_BREAKS_EVIDENCE': 68,
+  '승인 QZ_EVIDENCE_NOT_IN_SOURCE / 자료 저장 성공': 32
+} []
+      Tests  1 passed (1)
+```
+두 순서가 모두 일어났고, 어느 쪽이든 나중 요청이 막혔다. 적용 뒤 `get_advisors(security)`는 리뷰 때와 같은 경고만 냈다(새 경고 없음). `db/schema.sql`은 바뀐 함수만 DB에서 다시 내보냈고, 함수 22개의 `md5(pg_get_functiondef)`가 파일과 같음을 확인했다.
+
+### 4.2-4 S-07 (화면 시험 `tests/e2e/ai-draft.spec.ts`)
+
+횟수는 `qz_ai_take_quota`를 직접 불러 채웠다(오픈라우터는 부르지 않음, 횟수 시험용 계정 출제자2).
+
+고치기 전(`3154e2c`, 배포 `build-sha` = `3b9dc3d`):
+```
+  1) [chromium] › tests\e2e\ai-draft.spec.ts:105:1 › 횟수에 걸린 ai-draft는 「막힘」이고 저장된 자료를 바꾸지 않는다
+    - 시험용 자료 첫 줄.
+    - 시험용 자료의 근거 문장이다.
+    - 끝 줄.
+    + 횟수에 걸린 요청이 보낸 다른 자료
+  1 failed
+```
+고친 뒤(로컬 빌드):
+```
+  ok 4 [chromium] › tests\e2e\ai-draft.spec.ts:105:1 › 횟수에 걸린 ai-draft는 「막힘」이고 저장된 자료를 바꾸지 않는다 (2.4s)
+  4 passed (9.4s)
+```
+바뀐 점: 횟수 확인 뒤 자료 저장이 막히면 그 1회는 돌아오지 않는다. 출제자·자기 대회·시작 전은 횟수 확인이 먼저 거르므로, 남는 경우는 승인 문항의 근거를 지우는 자료뿐이다(DESIGN 8.1절에 적음).
+
+### 4.2-5 select('*') (저장소 시험 `tests/repo/no-select-star.test.ts`)
+
+고치기 전(`99e01ab`):
+```
++   "lib/contest-view.ts:40:    const r = await supabase.from('qz_attempts').select('*').eq('contest_id', id).maybeSingle()",
+      Tests  1 failed (1)
+```
+고친 뒤: `Tests  1 passed (1)`. 응시자 화면 상태(`start-attempt`, 「이어 풀기」, `my-answers-link`)는 `player.spec.ts` 7개와 `attempt.spec.ts`의 「제출 뒤 다시 들어오면 …」이 로컬 빌드에서 `8 passed`.
+
+### 4.2-6 S-09 (단위 시험 `tests/unit/request-guard.test.ts`)
+
+고치기 전(`8e798e8`):
+```
+   × content-length 없는 4MB 스트림은 64KB 남짓만 읽고 400 12ms
+AssertionError: expected 4194304 to be less than 262144
+      Tests  1 failed | 9 passed (10)
+```
+고친 뒤: `Tests  10 passed (10)`.
+
+### 4.2-7 advisor 경고 근거(Supabase MCP `execute_sql`, 2026-12-10)
+
+```
+qz_leaderboard: pub false, anon true, authn true, prosecdef true, proconfig ["search_path=\"\""], 결과 TABLE(rank integer, name text, score integer, elapsed integer)
+qz_server_now: pub false, anon true, authn true, prosecdef false
+나머지 11개(qz_ai_take_quota, qz_approve_question, qz_attempt_sheet, qz_contest_attempts, qz_my_answers, qz_record_leave,
+  qz_set_role, qz_setter_questions, qz_start_attempt, qz_submit_attempt, qz_unapprove_question):
+  pub false, anon false, authn true, prosecdef true, proconfig ["search_path=\"\""]
+qz_ai_requests:   relrowsecurity true, anon_select false, authn_select/insert/update/delete false
+qz_attempt_items: relrowsecurity true, anon_select false, authn_select/insert/update/delete false
+```
+
+### 4.2-8 leaked password protection
+
+- Supabase MCP `search_docs`(Password security): 「Leaked password protection is available on the Pro Plan and above.」
+- Supabase MCP `get_organization`: `{"name":"beebee0526","plan":"free", …}`(프로젝트 `quiz-contest-final`의 조직)
+- 그래서 지금 요금제에서는 대시보드에서도 켤 수 없다. 켜려면 조직을 Pro로 올려야 한다(유료).
