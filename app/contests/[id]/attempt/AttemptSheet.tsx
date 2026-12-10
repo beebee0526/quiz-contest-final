@@ -63,7 +63,8 @@ export function AttemptSheet({ contestId, sheet }: { contestId: string; sheet: S
 
   const [result, setResult] = useState<string>()
   const [done, setDone] = useState(false)
-  const answered = useRef(false)
+  // 요청이 나가 있는 동안만 참이다. 두 번 눌러도 요청은 하나만 나간다
+  const sending = useRef(false)
   const [pending, start] = useTransition()
 
   const pick = (position: number, choice: number) => {
@@ -73,18 +74,20 @@ export function AttemptSheet({ contestId, sheet }: { contestId: string; sheet: S
   }
 
   const submit = () => {
-    if (answered.current || pending) return
-    tracker.markSubmitting()
+    if (sending.current) return
+    sending.current = true
+    tracker.setSubmitting(true)
     start(async () => {
       const r = await submitAnswers(contestId, answers)
-      // 두 번째 응답은 무시한다
-      if (answered.current) return
-      answered.current = true
       setResult(r.result)
       if (r.ok) {
         localStorage.removeItem(key)
         setDone(true)
+        return
       }
+      // 막히면 다시 낼 수 있게 풀고, 이탈도 다시 센다(REVIEW-1 R-41, R-28)
+      sending.current = false
+      tracker.setSubmitting(false)
     })
   }
 

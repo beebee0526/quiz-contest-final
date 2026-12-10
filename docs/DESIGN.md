@@ -708,7 +708,7 @@ DB가 막으면 화면의 `result`는 「막힘: 설명」이다. `lib/db-errors
   - 막힘: 「막힘: 이미 냈습니다」 등
   - 제출 뒤에는 문항을 숨기고 「내 답안」 링크(`my-answers-link`는 대회 화면에 있으므로 여기서는 표지 없음)를 보인다.
 - 이미 제출한 응시로 들어오면 문항 없이 「이미 냈습니다」와 「내 답안」 링크를 보인다. 응시가 없으면 대회 화면으로 보낸다.
-- **이탈 기록:** `document.visibilitychange`가 hidden이 되거나 `window.blur`가 나면, 「떠남」 상태가 아닐 때만 한 번 `qz_record_leave`를 부르고 「떠남」으로 둔다. `visible`이나 `focus`가 되면 「떠남」을 푼다. `beforeunload`가 난 뒤(새로 고침, 다른 화면으로 이동)와 제출 중에는 세지 않는다. 돌아온 값으로 안내 문구의 횟수를 바꾼다.
+- **이탈 기록:** `document.visibilitychange`가 hidden이 되거나 `window.blur`가 나면, 「떠남」 상태가 아닐 때만 한 번 `qz_record_leave`를 부르고 「떠남」으로 둔다. `visible`이나 `focus`가 되면 「떠남」을 푼다. `beforeunload`가 난 뒤(새로 고침, 다른 화면으로 이동)와 제출 요청이 나가 있는 동안에는 세지 않는다. 제출이 막히면 다시 센다(REVIEW-1 R-28). 돌아온 값으로 안내 문구의 횟수를 바꾼다.
 
 #### `/contests/[id]/my-answers` 내 답안(그 응시의 응시자)
 
