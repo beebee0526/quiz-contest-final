@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { DEFAULT_SOURCE, makeContest } from '../helpers/fixtures'
+import { blockOf, rest, rpc, signIn } from '../helpers/clients'
+import { DEFAULT_SOURCE, makeContest, saveSource } from '../helpers/fixtures'
 import { login } from './helpers'
 
 // PLAN 과제 6.2, DESIGN 8.1절, PRD R-43·R-44, 기본 기능 ⑧.
@@ -97,4 +98,30 @@ test('응시자가 같은 origin으로 부르면 「막힘」(출제자만, R-43
     { id, src: DEFAULT_SOURCE },
   )
   expect(r.body).toMatchObject({ ok: false, kind: '막힘' })
+})
+
+// REVIEW-1 S-07: 횟수(10분 5회)에 걸린 요청은 저장된 자료를 바꾸지 않는다.
+// 횟수는 qz_ai_take_quota를 직접 불러 채운다(오픈라우터는 부르지 않음). 횟수 시험용 계정인 출제자2로 한다(ai-quota.test.ts와 같음).
+test('횟수에 걸린 ai-draft는 「막힘」이고 저장된 자료를 바꾸지 않는다', async ({ page }) => {
+  const id = await makeContest('setter2', { startsInSec: 3600, minutes: 30 })
+  await saveSource('setter2', id, DEFAULT_SOURCE)
+  const { token } = await signIn('setter2')
+  for (let i = 0; i < 6; i++) {
+    if (blockOf(await rpc('qz_ai_take_quota', { p_contest_id: id }, token)) === 'QZ_AI_QUOTA') break
+  }
+  expect(blockOf(await rpc('qz_ai_take_quota', { p_contest_id: id }, token))).toBe('QZ_AI_QUOTA')
+
+  await login(page, 'setter2')
+  await page.goto(`/contests/${id}`)
+  const r = await page.evaluate(async (id) => {
+    const res = await fetch('/api/ai-draft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contestId: id, sourceText: '횟수에 걸린 요청이 보낸 다른 자료' }),
+    })
+    return { status: res.status, body: await res.json() }
+  }, id)
+  expect(r.body).toMatchObject({ ok: false, kind: '막힘' })
+  const src = (await rest(`/qz_contest_sources?contest_id=eq.${id}&select=body`, { token })).json as { body: string }[]
+  expect(src[0].body).toBe(DEFAULT_SOURCE)
 })
