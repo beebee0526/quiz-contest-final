@@ -449,7 +449,7 @@ R-26(내림), R-36(지각·미제출 뺌), R-37(네 열), R-38(1, 1, 3)을 이 �
 | 트리거 | 테이블·시점 | 검사 |
 |---|---|---|
 | `qz_contests_guard` | `qz_contests` before insert or update | insert: `new.starts_at <= now()` → `QZ_START_IN_PAST`(R-10)<br>update: `old.starts_at <= now()` → `QZ_STARTED`(R-14). `new.starts_at <= now()` → `QZ_START_IN_PAST`. `new.setter_id <> old.setter_id` 또는 `new.id <> old.id` → `QZ_IMMUTABLE` |
-| `qz_sources_guard` | `qz_contest_sources` before insert or update | 그 대회의 `starts_at <= now()` → `QZ_STARTED`(R-14)<br>update에서 `new.contest_id <> old.contest_id` → `QZ_IMMUTABLE`<br>그 대회의 승인 문항 가운데 `norm_ws(evidence)`가 `norm_ws(new.body)`에 없는 것이 있음 → `QZ_SOURCE_BREAKS_EVIDENCE`(R-46, C-04)<br>`new.updated_at := now()` |
+| `qz_sources_guard` | `qz_contest_sources` before insert or update | 먼저 그 대회 행을 `for update`로 잠가 `qz_approve_question`과 줄 세운다(0006, REVIEW-1 R-46)<br>그 대회의 `starts_at <= now()` → `QZ_STARTED`(R-14)<br>update에서 `new.contest_id <> old.contest_id` → `QZ_IMMUTABLE`<br>그 대회의 승인 문항 가운데 `norm_ws(evidence)`가 `norm_ws(new.body)`에 없는 것이 있음 → `QZ_SOURCE_BREAKS_EVIDENCE`(R-46, C-04)<br>`new.updated_at := now()` |
 | `qz_questions_guard` | `qz_questions` before insert or update or delete | 공통: 그 대회의 `starts_at <= now()` → `QZ_STARTED`(R-14)<br>insert: `new.approved := false`(R-08)<br>update: `new.contest_id <> old.contest_id` 또는 `new.id <> old.id` → `QZ_IMMUTABLE`(R-07)<br>update: 내용 열(`body`, `choices`, `correct_choice`, `criterion`, `evidence`, `evidence_source`) 가운데 바뀐 것이 있고, `old.approved` 또는 `new.approved`가 true → `QZ_APPROVED_LOCKED`(R-08, C-02) |
 | `qz_profiles_guard` | `qz_profiles` before update | 언제나 → `QZ_IMMUTABLE`(R-03, R-40, C-12) |
 | `qz_attempts_guard` | `qz_attempts` before update | `old.submitted_at is not null` → `QZ_ALREADY_SUBMITTED`(R-17, R-40)<br>`contest_id`, `player_id`, `started_at`이 바뀜 → `QZ_IMMUTABLE` |
@@ -557,7 +557,7 @@ DB가 막으면 화면의 `result`는 「막힘: 설명」이다. `lib/db-errors
 | R-43 | `/api/ai-draft`의 로그인·Origin·크기 검사, `qz_ai_take_quota`(출제자·자기 대회·시작 전·횟수), 초안 저장은 사용자 토큰으로 insert(`approved`는 트리거가 false로) |
 | R-44 | `/api/ai-draft`의 예비 모델과 25초 상한(8장). 화면: 「실패: …」와 손 칸 안내 |
 | R-45 | `qz_approve_question` 9단계, `qz_questions_guard`(승인 뒤 내용 잠금) |
-| R-46 | `qz_approve_question` 7·10단계, `qz_sources_guard`(자료를 바꿔 근거가 사라지면 막음) |
+| R-46 | `qz_approve_question` 7·10단계, `qz_sources_guard`(자료를 바꿔 근거가 사라지면 막음. 두 쪽 모두 대회 행을 `for update`로 잠가 동시 요청도 막음, `tests/db/fast/approve-race.test.ts`) |
 | R-47 | `qz_approve_question` 8단계 |
 | R-48 | `qz_approve_question` 5·6단계 |
 | R-49 | `qz_questions.criterion`·`evidence`·`evidence_source`, `qz_contest_sources.body`(README에 적음) |
