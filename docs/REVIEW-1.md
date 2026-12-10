@@ -178,7 +178,8 @@ SQL을 돌려야 하면 메인 세션이 돌려야 한다. 아래 「확인할 �
 # 4. 처리 결과(2026-12-10)
 
 - 처리 순서: 지적마다 「고치기 전 재현(그때의 `git log -1 --oneline`과 출력 원문)」 → 「재현 시험을 먼저 커밋」 → 「고친 것을 따로 커밋」 → 「고친 뒤 같은 시험 통과」.
-- 화면 시험의 고치기 전 재현은 배포 주소(`TEST_BASE_URL`, `build-sha` = `3b9dc3d`)에서 돌렸다. 고친 뒤 시험은 아직 배포 전이라 로컬 production 빌드(`npm run build` → `npm run start`, `TEST_BASE_URL=http://localhost:3000`)에서 돌렸다.
+- 화면 시험의 고치기 전 재현은 배포 주소(`TEST_BASE_URL`, `build-sha` = `3b9dc3d`)에서 돌렸다. 고친 뒤 화면 시험은 푸시 뒤 배포 주소(`build-sha` = `c7686c5`, `origin/main`과 같음)에서 e2e 전체를 돌린 결과다(2026-12-10, `74 passed (31.6m)`, `2 skipped`). 건너뛴 2개는 조건부 시험(`QZ_LATE=1`일 때만, 역할 없는 계정이 있을 때만)이다.
+- 단위·저장소·DB 시험은 앱이 도는 곳과 관계없이 Supabase와 코드만으로 돈다.
 - 아래 출력은 원문에서 필요한 줄만 옮겼다(줄 안의 글은 바꾸지 않음).
 
 ## 4.1 지적별 표
@@ -228,11 +229,12 @@ AssertionError: expected 'evil.example' to be 'quiz.example.vercel.app' // Objec
     Received string:    "… 응시 화면을 0번 벗어났습니다. … 답안 제출막힘: 권한이 없습니다"
   2 failed
 ```
-고친 뒤(로컬 빌드):
+고친 뒤(배포 주소, `build-sha` = `c7686c5`, e2e 전체 76개 중 74개 통과·2개 건너뜀):
 ```
-  ok 6 [chromium] › tests\e2e\attempt.spec.ts:126:1 › 제출이 막힌 뒤 다시 누르면 새 요청이 나가 제출된다 (5.1s)
-  ok 7 [chromium] › tests\e2e\attempt.spec.ts:138:1 › 제출이 막힌 뒤 화면을 벗어나면 이탈로 센다 (4.9s)
-  8 passed (48.7s)
+  ok 11 [chromium] › tests\e2e\attempt.spec.ts:126:1 › 제출이 막힌 뒤 다시 누르면 새 요청이 나가 제출된다 (16.3s)
+  ok 12 [chromium] › tests\e2e\attempt.spec.ts:138:1 › 제출이 막힌 뒤 화면을 벗어나면 이탈로 센다 (17.3s)
+  2 skipped
+  74 passed (31.6m)
 ```
 
 ### 4.2-3 R-46 (DB 시험 `tests/db/fast/approve-race.test.ts`, 동시 요청 100번)
@@ -268,10 +270,11 @@ AssertionError: expected 'evil.example' to be 'quiz.example.vercel.app' // Objec
     + 횟수에 걸린 요청이 보낸 다른 자료
   1 failed
 ```
-고친 뒤(로컬 빌드):
+고친 뒤(배포 주소, `build-sha` = `c7686c5`, e2e 전체 76개 중 74개 통과·2개 건너뜀):
 ```
-  ok 4 [chromium] › tests\e2e\ai-draft.spec.ts:105:1 › 횟수에 걸린 ai-draft는 「막힘」이고 저장된 자료를 바꾸지 않는다 (2.4s)
-  4 passed (9.4s)
+  ok  5 [chromium] › tests\e2e\ai-draft.spec.ts:105:1 › 횟수에 걸린 ai-draft는 「막힘」이고 저장된 자료를 바꾸지 않는다 (10.1s)
+  2 skipped
+  74 passed (31.6m)
 ```
 바뀐 점: 횟수 확인 뒤 자료 저장이 막히면 그 1회는 돌아오지 않는다. 출제자·자기 대회·시작 전은 횟수 확인이 먼저 거르므로, 남는 경우는 승인 문항의 근거를 지우는 자료뿐이다(DESIGN 8.1절에 적음).
 
@@ -282,7 +285,13 @@ AssertionError: expected 'evil.example' to be 'quiz.example.vercel.app' // Objec
 +   "lib/contest-view.ts:40:    const r = await supabase.from('qz_attempts').select('*').eq('contest_id', id).maybeSingle()",
       Tests  1 failed (1)
 ```
-고친 뒤: `Tests  1 passed (1)`. 응시자 화면 상태(`start-attempt`, 「이어 풀기」, `my-answers-link`)는 `player.spec.ts` 7개와 `attempt.spec.ts`의 「제출 뒤 다시 들어오면 …」이 로컬 빌드에서 `8 passed`.
+고친 뒤: `Tests  1 passed (1)`. 응시자 화면 상태(`start-attempt`, 「이어 풀기」, `my-answers-link`)는 배포 주소, `build-sha` = `c7686c5`, e2e 전체 76개 중 74개 통과·2개 건너뜀에서 통과했다:
+```
+  ok 13 [chromium] › tests\e2e\attempt.spec.ts:147:1 › 제출 뒤 다시 들어오면 문항과 submit-answers가 없다 (18.0s)
+  ok 52 [chromium] › tests\e2e\player.spec.ts:8:1 › 진행 중 대회에서 player1에게 start-attempt가 보이고, 누르면 응시 화면 (13.4s)
+  ok 54 [chromium] › tests\e2e\player.spec.ts:25:1 › 응시한 뒤 대회 화면에는 start-attempt가 없고 '이어 풀기' 링크가 있다 (12.6s)
+  ok 58 [chromium] › tests\e2e\player.spec.ts:69:1 › 외부인에게는 start-attempt가 없다 (4.4s)
+```
 
 ### 4.2-6 S-09 (단위 시험 `tests/unit/request-guard.test.ts`)
 
