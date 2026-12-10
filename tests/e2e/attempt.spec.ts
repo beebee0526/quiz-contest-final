@@ -113,6 +113,37 @@ test('다른 탭으로 가면 이탈 1회(hidden과 blur가 함께 나도 한 �
   await expect(page.getByTestId('leave-count')).toHaveText(['2'])
 })
 
+/** 로그인이 풀린 상태(쿠키 없음)에서 제출해 「막힘」을 받고, 화면은 새로 고치지 않은 채 로그인을 되돌린다. */
+async function blockedSubmitThenRelogin(page: Page) {
+  const saved = await page.context().cookies()
+  await page.context().clearCookies()
+  await page.getByTestId('submit-answers').click()
+  await expect(page.getByTestId('result')).toHaveText(/^막힘/)
+  await page.context().addCookies(saved)
+}
+
+// REVIEW-1 R-41: 제출이 막힌 뒤에도 submit-answers는 다시 요청을 보낸다.
+test('제출이 막힌 뒤 다시 누르면 새 요청이 나가 제출된다', async ({ page }) => {
+  await startAttemptAs(page, 'player1')
+  await correctOf(page, 0).click()
+  await blockedSubmitThenRelogin(page)
+  await expect(page.getByTestId('submit-answers')).toBeEnabled()
+  const sent = page.waitForRequest((r) => r.method() === 'POST' && !!r.headers()['next-action'], { timeout: 10_000 })
+  await page.getByTestId('submit-answers').click()
+  await sent
+  await expect(page.getByTestId('result')).toHaveText('제출: 1점')
+})
+
+// REVIEW-1 R-28: 제출이 막힌 뒤에는 화면 이탈을 다시 센다.
+test('제출이 막힌 뒤 화면을 벗어나면 이탈로 센다', async ({ page }) => {
+  const id = await startAttemptAs(page, 'player2')
+  await blockedSubmitThenRelogin(page)
+  await goAway(page)
+  await comeBack(page)
+  await expect(page.locator('main')).toContainText('응시 화면을 1번 벗어났습니다')
+  expect((await myAttempt('player2', id)).leave_count).toBe(1)
+})
+
 test('제출 뒤 다시 들어오면 문항과 submit-answers가 없다', async ({ page }) => {
   const id = await startAttemptAs(page, 'player3')
   await page.getByTestId('submit-answers').click()
