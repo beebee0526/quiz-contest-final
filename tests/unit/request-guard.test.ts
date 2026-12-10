@@ -65,3 +65,27 @@ test('막힐 때 몸통은 { ok: false, kind: "막힘", message }', async () => 
     body: { ok: false, kind: '막힘', message: '다른 사이트에서 보낸 요청은 받지 않습니다' },
   })
 })
+
+// REVIEW-1 S-09: 길이를 밝히지 않은(chunked) 큰 본문은 64KB를 넘는 순간 읽기를 멈추고 400.
+test('content-length 없는 4MB 스트림은 64KB 남짓만 읽고 400', async () => {
+  const CHUNK = 16 * 1024
+  const TOTAL = 4 * 1024 * 1024
+  let pulled = 0
+  const body = new ReadableStream<Uint8Array>({
+    pull(c) {
+      if (pulled >= TOTAL) return c.close()
+      pulled += CHUNK
+      c.enqueue(new Uint8Array(CHUNK).fill(0x61))
+    },
+  })
+  const r = new Request(URL_, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'https://quiz.example' },
+    body,
+    duplex: 'half',
+  } as RequestInit & { duplex: 'half' })
+  expect(r.headers.get('content-length')).toBeNull()
+  expect((await errorOf(r))?.status).toBe(400)
+  // 스트림은 앞서 몇 조각을 더 당겨 둘 수 있으므로 넉넉히 256KB 아래면 「끊었다」고 본다
+  expect(pulled).toBeLessThan(256 * 1024)
+})
