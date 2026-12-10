@@ -29,7 +29,7 @@
 
 - 테이블 이름은 `qz_`로 시작한다. 공고 2.7.3항의 테이블·열 이름(`qz_profiles.user_id, display_name, role` 등)을 그대로 쓴다.
 - `data-testid`는 공고 2.6절 철자 그대로 쓴다. 목록 밖의 표지는 `question-unapprove` 하나뿐이다(D-06).
-- `result`의 첫 낱말은 「제출」, 「지각」, 「막힘」, 「실패」, 「완료」만 쓴다(DESIGN 5.1절).
+- `result`의 첫 낱말은 「제출」, 「지각」, 「막힘」, 「실패」, 「완료」 다섯 가지만 쓴다. 공고가 정한 네 경우(제출, 지각 제출, 금지 동작, AI 실패)는 앞의 넷으로, 그 밖에 성공한 동작은 「완료」로 쓴다(PRD 8.2절, DESIGN 5.1절).
 - 화면 아래: `build-sha` = `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` 앞 7자리(없으면 `local`), `submitter` = `1949 송은비`.
 - 제한 시간은 DB의 `qz_private.time_limit()` = `interval '300 seconds'` 하나에서만 정한다. 시간 판정은 모두 DB `now()`.
 - Supabase secret 키, DB 비밀번호, `OPENROUTER_API_KEY` 값, 채점용·시험용 계정 비밀번호는 코드·문서·커밋·대화에 쓰지 않는다. `.env*`는 커밋하지 않는다(`.env.example` 제외, 이름만).
