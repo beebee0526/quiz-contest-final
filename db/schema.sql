@@ -1,5 +1,5 @@
 -- db/schema.sql
--- 내보낸 날짜: 2026-12-09
+-- 내보낸 날짜: 2026-12-10(0006_sources_guard_lock 적용 뒤 qz_private.sources_guard를 다시 내보냄)
 -- 프로젝트: 채점 대상 Supabase(public 스키마의 qz_ 테이블과 qz_private 스키마)
 -- Supabase MCP execute_sql로 시스템 카탈로그를 읽어(select만) 만들었다. 손으로 고치지 않는다(.claude/skills/db-export).
 -- 개수: 테이블 8, 정책 13, 트리거 6, public 함수 13, qz_private 함수 9
@@ -330,7 +330,7 @@ declare
   v_contest uuid := case when tg_op = 'UPDATE' then old.contest_id else new.contest_id end;
   v_starts timestamptz;
 begin
-  select c.starts_at into v_starts from public.qz_contests c where c.id = v_contest;
+  select c.starts_at into v_starts from public.qz_contests c where c.id = v_contest for update;
   if v_starts is not null and v_starts <= now() then
     raise exception using errcode = 'P0001', message = 'QZ_STARTED';
   end if;
