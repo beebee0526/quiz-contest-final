@@ -23,7 +23,7 @@ https://quiz-contest-final.vercel.app
 
 ## 접근 제한 방식
 
-**강의 8장 방식**이다. 브라우저와 Next 서버 모두 publishable 키와 그 사용자의 로그인 토큰으로만 DB에 요청한다. secret 키는 앱에서 쓰지 않는다.
+**강의 8장 방식**이다. 앱의 DB 요청은 Next 서버가 publishable 키와 그 사용자의 로그인 토큰으로 보낸다. 브라우저 코드에는 Supabase 클라이언트가 없지만, publishable 키는 공개 값이라 누구든 개발자 도구에서 자기 토큰으로 DB에 직접 요청할 수 있다. 그래서 규칙은 RLS, 열 권한, 함수, 트리거가 막는다. secret 키는 앱에서 쓰지 않는다.
 
 - 모든 `qz_` 테이블에 RLS를 켰다. 정책은 자기 행(자기 응시, 자기 대회의 문항·자료)만 열어 준다.
 - 역할(anon, authenticated)에는 필요한 열에만 권한을 주었다. 예: 응시자는 `qz_questions`를 직접 읽을 수 없다.
