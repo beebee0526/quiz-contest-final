@@ -18,3 +18,16 @@ test('preview와 로컬은 null', () => {
 
 test('제출 주소가 비어 있으면 null', () =>
   expect(canonicalRedirect(new URL('https://abc.vercel.app/'), '', 'production')).toBeNull())
+
+// REVIEW-1 S-11: 경로가 `//`나 `/\`로 시작해도 제출 주소의 호스트를 벗어나지 않는다(방어. 배포 주소에서는 재현되지 않았다).
+test.each([
+  ['https://abc-hash.vercel.app//evil.example/x', '//evil.example/x'],
+  ['https://abc-hash.vercel.app/\\evil.example/x', '//evil.example/x'],
+  ['https://abc-hash.vercel.app/%5Cevil.example/x', '/%5Cevil.example/x'],
+  ['https://abc-hash.vercel.app///evil.example/x?y=1', '///evil.example/x'],
+])('겹친 슬래시나 역슬래시로 시작하는 경로도 제출 주소로: %s', (from, path) => {
+  const to = canonicalRedirect(new URL(from), SITE, 'production')
+  expect(to?.host).toBe('quiz.example.vercel.app')
+  expect(to?.protocol).toBe('https:')
+  expect(to?.pathname).toBe(path)
+})
