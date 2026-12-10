@@ -30,13 +30,13 @@ export async function POST(req: Request) {
   // 빈 자료면 오픈라우터를 부르지 않고 횟수도 쓰지 않는다
   if (!sourceText.trim()) return reply(200, { ok: false, kind: '실패', message: '자료가 비어 있습니다. 자료를 넣거나 아래 칸에 직접 넣어 주세요' })
 
-  // 4. 자료 저장(트리거와 RLS가 그대로 걸린다)
-  const src = await supabase.from('qz_contest_sources').upsert({ contest_id: contestId, body: sourceText }, { onConflict: 'contest_id' })
-  if (src.error) return blocked('source', src.error)
-
-  // 5. 출제자·자기 대회·시작 전·10분 5회
+  // 4. 출제자·자기 대회·시작 전·10분 5회. 막힌 요청이 자료를 바꾸지 않게 저장보다 먼저 한다(REVIEW-1 S-07)
   const quota = await supabase.rpc('qz_ai_take_quota', { p_contest_id: contestId })
   if (quota.error) return blocked('quota', quota.error)
+
+  // 5. 자료 저장(트리거와 RLS가 그대로 걸린다)
+  const src = await supabase.from('qz_contest_sources').upsert({ contest_id: contestId, body: sourceText }, { onConflict: 'contest_id' })
+  if (src.error) return blocked('source', src.error)
 
   // 6. 모델 호출(25초 상한)
   const r = await generateDrafts(sourceText)
